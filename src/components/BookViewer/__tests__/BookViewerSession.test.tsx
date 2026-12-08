@@ -1,14 +1,14 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { AuthProvider } from "../../auth/AuthContext";
-import ProtectedAppPage from "../../screens/ProtectedAppPage";
-import { UserBooks } from "../UserBooks/UserBooks";
+import { AuthProvider } from "../../../auth/AuthContext";
+import ProtectedAppPage from "../../../screens/ProtectedAppPage";
+import { UserBooks } from "../../UserBooks/UserBooks";
 
-vi.mock("../../screens/HomePage", () => ({
+vi.mock("../../../screens/HomePage", () => ({
   default: () => <UserBooks books={[{
     storyId: "session-book", title: "Session book", generatedAt: "2026-09-30",
-  }]} />,
+  }]} error={null} isLoading={false} />,
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -16,11 +16,11 @@ afterEach(() => vi.unstubAllGlobals());
 it("removes the viewer and restores the document when /book expires the session", async () => {
   const replace = vi.fn();
   globalThis.__NEXT_ROUTER_MOCK__ = { replace };
-  let expire;
-  const response = (body, status = 200) => new Response(JSON.stringify(body), {
+  let expire!: () => void;
+  const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { "Content-Type": "application/json" },
   });
-  const fetchMock = vi.fn((url) => {
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     if (url === "/api/auth/me") return Promise.resolve(response({ authenticated: true }));
     if (url === "/api/stories/session-book/book") {
       return new Promise((resolve) => { expire = () => resolve(response({ error: "Expired" }, 401)); });
@@ -51,8 +51,9 @@ it("removes the viewer and restores the document when /book expires the session"
     expect(document.body.style.overflow).toBe("");
     expect(document.documentElement.style.overflow).toBe("");
     const bookRequest = fetchMock.mock.calls.find(([url]) => url.endsWith("/book"));
-    expect(bookRequest[1]).toMatchObject({ credentials: "include" });
-    expect(bookRequest[1].signal.aborted).toBe(true);
+    expect(bookRequest?.[1]).toMatchObject({ credentials: "include" });
+    expect(bookRequest?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect((bookRequest?.[1]?.signal as AbortSignal).aborted).toBe(true);
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith("/download"))).toBe(false);
   } finally {
     view.unmount();
