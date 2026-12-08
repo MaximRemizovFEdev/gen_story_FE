@@ -1,3 +1,5 @@
+import type { BookPageStyle } from "./types";
+
 export const PAGE_WIDTH = 840;
 export const PAGE_HEIGHT = 1188;
 export const BASE_FONT_SIZE = 24;
@@ -8,7 +10,7 @@ export const PANEL_MAX_HEIGHT = PAGE_HEIGHT * 0.35;
 export const PANEL_WIDTH = PAGE_WIDTH - PANEL_X * 2;
 export const TEXT_WIDTH = PANEL_WIDTH - PANEL_PADDING * 2;
 export const TEXT_MAX_HEIGHT = PANEL_MAX_HEIGHT - PANEL_PADDING * 2;
-export const PAGE_STYLE = {
+export const PAGE_STYLE: BookPageStyle = {
   "--book-page-width": `${PAGE_WIDTH}px`,
   "--book-page-height": `${PAGE_HEIGHT}px`,
   "--book-panel-x": `${PANEL_X}px`,
@@ -17,4 +19,3 @@ export const PAGE_STYLE = {
   "--book-panel-padding": `${PANEL_PADDING}px`,
   "--book-text-width": `${TEXT_WIDTH}px`,
 };
-

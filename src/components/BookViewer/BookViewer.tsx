@@ -1,13 +1,13 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { PAGE_WIDTH, PAGE_HEIGHT, PAGE_STYLE } from "./constants";
 import { BookPage } from "./components/BookPage/BookPage";
 import { useBookViewer } from "./hooks";
+import type { BookViewerProps } from "./types";
+import "./BookViewer.css";
 
-export const BookViewer = ({ storyId, title, onClose }) => {
+export const BookViewer = (props: BookViewerProps) => {
+  const { storyId, onClose } = props;
   const {
-    book,
-    pageIndex,
     status,
     error,
     backgroundFailed,
@@ -16,11 +16,19 @@ export const BookViewer = ({ storyId, title, onClose }) => {
     closeButtonRef,
     dialogRef,
     stageRef,
-    pages,
     currentPage,
     scale,
     canGoBack,
     canGoForward,
+    viewerClassName,
+    dialogTitle,
+    pageCounter,
+    rangeValue,
+    rangeMax,
+    rangeValueText,
+    isRangeDisabled,
+    scaledPageStyle,
+    sheetStyle,
     goBack,
     goForward,
     handlePointerDown,
@@ -33,11 +41,11 @@ export const BookViewer = ({ storyId, title, onClose }) => {
     handleRetry,
     handleImageError,
     handlePageChange,
-  } = useBookViewer({ storyId, title, onClose });
+  } = useBookViewer(props);
 
   return createPortal(
     <div
-      className={`book-viewer ${backgroundFailed ? "has-neutral-background" : ""}`}
+      className={viewerClassName}
       role="presentation"
       data-viewer-free-area
       onPointerDown={handleDismissDown}
@@ -58,7 +66,7 @@ export const BookViewer = ({ storyId, title, onClose }) => {
         aria-labelledby="book-viewer-title"
       >
         <h2 id="book-viewer-title" className="visually-hidden">
-          {book?.title || title || "Книга"}
+          {dialogTitle}
         </h2>
         <header className="book-viewer__header" data-viewer-protected>
           <button
@@ -71,7 +79,7 @@ export const BookViewer = ({ storyId, title, onClose }) => {
             ×
           </button>
           <span className="book-viewer__counter" aria-live="polite">
-            {pages.length ? pageIndex + 1 : 0} / {pages.length || 0}
+            {pageCounter}
           </span>
           <button
             type="button"
@@ -118,17 +126,11 @@ export const BookViewer = ({ storyId, title, onClose }) => {
             <div
               className="book-viewer__scaled-page"
               data-viewer-protected
-              style={{
-                width: PAGE_WIDTH * scale,
-                height: PAGE_HEIGHT * scale,
-              }}
+              style={scaledPageStyle}
             >
-              <div
-                className="book-viewer__sheet"
-                style={{ ...PAGE_STYLE, transform: `scale(${scale})` }}
-              >
+              <div className="book-viewer__sheet" style={sheetStyle}>
                 <BookPage
-                  key={`${storyId}-${pageIndex}`}
+                  key={`${storyId}-${rangeValue}`}
                   page={currentPage}
                   scale={scale}
                   onImageError={handleImageError}
@@ -147,15 +149,11 @@ export const BookViewer = ({ storyId, title, onClose }) => {
             className="book-viewer__range"
             type="range"
             min="1"
-            max={Math.max(1, pages.length)}
+            max={rangeMax}
             step="1"
-            value={pages.length ? pageIndex + 1 : 1}
-            disabled={status !== "ready" || pages.length <= 1}
-            aria-valuetext={
-              pages.length
-                ? `Страница ${pageIndex + 1} из ${pages.length}`
-                : "Книга загружается"
-            }
+            value={rangeValue}
+            disabled={isRangeDisabled}
+            aria-valuetext={rangeValueText}
             onChange={handlePageChange}
           />
           {downloadError && (
