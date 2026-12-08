@@ -1,5 +1,6 @@
 import type {
   AuthMeResponse, BookListItem, DevLoginResponse, GenerateBookResponse,
+  AuthMethodLinkResponse, AuthMethodProvider, AuthMethodUnlinkResponse, AuthMethodsResponse,
   GenerationDraftCreation, GenerationFlowState, GenerationOperationStatus,
   NormalizedBookViewer, NormalizedOperation, PaymentCreation, StoryQuestionnaire,
   StoryScenesResponse, UpdateStoryScenesResponse,
@@ -7,7 +8,7 @@ import type {
 } from "../types/ApiService";
 
 type RequestConfig = { suppressUnauthorized?: boolean; responseType?: "blob" };
-type ApiError = Error & { status?: number; endpoint?: string; cause?: unknown };
+export type ApiError = Error & { status?: number; code?: string; endpoint?: string; cause?: unknown };
 
 class ApiService {
   baseUrl: string;
@@ -46,11 +47,18 @@ class ApiService {
 
     if (!response.ok) {
       let serverMessage = "";
+      let serverCode: string | undefined;
       try {
         const contentType = response.headers.get("content-type") || "";
         if (contentType.includes("application/json")) {
           const body = await response.json();
-          serverMessage = body?.message || body?.error || "";
+          const error = body?.error;
+          if (error && typeof error === "object") {
+            if (typeof error.code === "string") serverCode = error.code;
+            if (typeof error.message === "string") serverMessage = error.message;
+          }
+          if (!serverMessage && typeof body?.message === "string") serverMessage = body.message;
+          if (!serverMessage && typeof error === "string") serverMessage = error;
         } else {
           const body = await response.text();
           if (body && !/<[a-z][\s\S]*>/i.test(body))
@@ -62,6 +70,7 @@ class ApiService {
 
       const requestError = new Error(serverMessage || fallbackMessage) as ApiError;
       requestError.status = response.status;
+      if (serverCode) requestError.code = serverCode;
       requestError.endpoint = path;
       if (response.status === 401 && !config.suppressUnauthorized) {
         this.unauthorizedHandler?.(requestError);
@@ -80,6 +89,26 @@ class ApiService {
     return this.request("/auth/me", {}, "Не удалось проверить сессию", {
       suppressUnauthorized: true,
     });
+  }
+
+  getAuthMethods(): Promise<AuthMethodsResponse> {
+    return this.request("/auth/methods", {}, "Не удалось загрузить способы входа");
+  }
+
+  linkAuthMethod(provider: AuthMethodProvider): Promise<AuthMethodLinkResponse> {
+    return this.request(
+      `/auth/methods/${provider}/link`,
+      { method: "POST", headers: { "X-Requested-With": "XMLHttpRequest" } },
+      "Не удалось начать привязку способа входа",
+    );
+  }
+
+  unlinkAuthMethod(provider: AuthMethodProvider): Promise<AuthMethodUnlinkResponse> {
+    return this.request(
+      `/auth/methods/${provider}`,
+      { method: "DELETE", headers: { "X-Requested-With": "XMLHttpRequest" } },
+      "Не удалось отвязать способ входа",
+    );
   }
 
   devLogin(): Promise<DevLoginResponse> {

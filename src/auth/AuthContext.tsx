@@ -10,21 +10,38 @@ import React, {
   useState,
 } from "react";
 import apiService from "../services/ApiService";
+import type { ReactNode } from "react";
+import type { ApiError } from "../services/ApiService";
 
 export const AUTH_STATUS = Object.freeze({
   CHECKING: "checking",
   AUTHENTICATED: "authenticated",
   ANONYMOUS: "anonymous",
-});
-const AuthContext = createContext(null);
+} as const);
 
-export function AuthProvider({ children }) {
-  const [status, setStatus] = useState(AUTH_STATUS.CHECKING);
-  const [user, setUser] = useState(null);
+type AuthStatus = (typeof AUTH_STATUS)[keyof typeof AUTH_STATUS];
+type AuthUser = { phone: string | null };
+type RefreshOptions = { showChecking?: boolean };
+type AuthContextValue = {
+  status: AuthStatus;
+  user: AuthUser | null;
+  sessionVersion: number;
+  isAuthenticated: boolean;
+  refreshSession: (options?: RefreshOptions) => Promise<AuthUser | null>;
+  invalidateSession: () => void;
+  devLogin: () => Promise<AuthUser | null>;
+  logout: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthStatus>(AUTH_STATUS.CHECKING);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [sessionVersion, setSessionVersion] = useState(0);
-  const statusRef = useRef(AUTH_STATUS.CHECKING);
+  const statusRef = useRef<AuthStatus>(AUTH_STATUS.CHECKING);
 
-  const setSession = useCallback((nextStatus, nextUser = null) => {
+  const setSession = useCallback((nextStatus: AuthStatus, nextUser: AuthUser | null = null) => {
     statusRef.current = nextStatus;
     setStatus(nextStatus);
     setUser(nextUser);
@@ -37,7 +54,7 @@ export function AuthProvider({ children }) {
   }, [setSession]);
 
   const refreshSession = useCallback(
-    async ({ showChecking = true } = {}) => {
+    async ({ showChecking = true }: RefreshOptions = {}): Promise<AuthUser | null> => {
       if (showChecking) setSession(AUTH_STATUS.CHECKING);
       try {
         const profile = await apiService.getCurrentUser();
@@ -49,7 +66,7 @@ export function AuthProvider({ children }) {
         setSession(AUTH_STATUS.AUTHENTICATED, safeUser);
         return safeUser;
       } catch (error) {
-        if (error.status === 401) {
+        if ((error as ApiError).status === 401) {
           invalidateSession();
           return null;
         }
@@ -68,7 +85,7 @@ export function AuthProvider({ children }) {
     try {
       await apiService.logout();
     } catch (error) {
-      if (error.status !== 401) throw error;
+      if ((error as ApiError).status !== 401) throw error;
     } finally {
       invalidateSession();
     }
@@ -80,7 +97,7 @@ export function AuthProvider({ children }) {
     return removeHandler;
   }, [invalidateSession, refreshSession]);
 
-  const value = useMemo(
+  const value = useMemo<AuthContextValue>(
     () => ({
       status,
       user,

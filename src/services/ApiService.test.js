@@ -17,6 +17,37 @@ describe("ApiService", () => {
     vi.stubGlobal("fetch", vi.fn());
   });
 
+  it("calls methods endpoints with cookies and CSRF header on mutations", async () => {
+    const methods = { methods: [] };
+    fetch
+      .mockResolvedValueOnce(jsonResponse(methods))
+      .mockResolvedValueOnce(jsonResponse({ authorizationUrl: "https://provider.example/auth" }))
+      .mockResolvedValueOnce(jsonResponse({ unlinked: true, signedOut: false }));
+
+    await expect(service.getAuthMethods()).resolves.toEqual(methods);
+    await expect(service.linkAuthMethod("vk")).resolves.toHaveProperty("authorizationUrl");
+    await expect(service.unlinkAuthMethod("yandex")).resolves.toEqual({ unlinked: true, signedOut: false });
+
+    expect(fetch.mock.calls).toEqual([
+      ["/api/auth/methods", { credentials: "include" }],
+      ["/api/auth/methods/vk/link", {
+        method: "POST", credentials: "include", headers: { "X-Requested-With": "XMLHttpRequest" },
+      }],
+      ["/api/auth/methods/yandex", {
+        method: "DELETE", credentials: "include", headers: { "X-Requested-With": "XMLHttpRequest" },
+      }],
+    ]);
+  });
+
+  it("exposes structured method error codes and keeps legacy string errors", async () => {
+    fetch.mockResolvedValueOnce(jsonResponse({ error: { code: "LAST_AUTH_METHOD", message: "diagnostic" } }, 409));
+    await expect(service.unlinkAuthMethod("yandex")).rejects.toMatchObject({
+      status: 409, code: "LAST_AUTH_METHOD", endpoint: "/auth/methods/yandex", message: "diagnostic",
+    });
+    fetch.mockResolvedValueOnce(jsonResponse({ error: "legacy failure" }, 503));
+    await expect(service.getAuthMethods()).rejects.toMatchObject({ status: 503, message: "legacy failure" });
+  });
+
   it("reads a manually funded balance without purchase metadata, without caching", async () => {
     const balance = { paid: false, availableGenerations: 4, reservedGenerations: 0,
       balanceVersion: 2, packageSize: 5, canPurchase: false };

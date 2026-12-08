@@ -5,8 +5,12 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../auth/AuthContext";
 import { finishAuthAnalytics } from "../utils/analytics";
 
+type TAuth = {
+  refreshSession: any;
+};
+
 export default function AuthSuccessPage() {
-  const { refreshSession } = useAuth();
+  const { refreshSession } = useAuth() as TAuth;
   const router = useRouter();
 
   useEffect(() => {

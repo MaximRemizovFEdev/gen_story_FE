@@ -1,0 +1,18 @@
+.settings-page {
+  width: min(100%, 760px);
+  display: grid;
+  gap: 20px;
+}
+.settings-page__back { color: var(--violet); font-weight: 700; }
+.settings-page__heading h1 { margin: 8px 0 0; font-family: Georgia, serif; font-size: clamp(32px, 6vw, 48px); }
+.auth-methods { display: grid; gap: 20px; padding: clamp(24px, 5vw, 40px); border: 1px solid rgba(116,70,223,.14); border-radius: 28px; background: rgba(255,253,249,.96); box-shadow: 0 28px 80px rgba(49,34,83,.12); }
+.auth-methods__heading { display: flex; justify-content: space-between; align-items: start; gap: 20px; }
+.auth-methods__heading h2 { margin: 0 0 8px; font-family: Georgia, serif; font-size: 28px; }
+.auth-methods__heading p, .auth-methods__details p { margin: 0; color: var(--muted); line-height: 1.5; }
+.auth-methods__list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.auth-methods__item { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px; border: 1px solid rgba(116,70,223,.14); border-radius: 18px; }
+.auth-methods__details { display: grid; gap: 5px; }
+.auth-methods__details h3 { margin: 0; font-size: 18px; }
+@media (max-width: 600px) {
+  .auth-methods__heading, .auth-methods__item { align-items: stretch; flex-direction: column; }
+}

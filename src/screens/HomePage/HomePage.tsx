@@ -1,25 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import Wizard from "../components/Wizard";
-import heroArtwork from "../assets/storybook-hero.jpg";
-import horizontalLogo from "../assets/horizont-logo.png";
-import { PixelBackground } from "../components/PixelBackground/PixelBackground";
-import { useAuth } from "../auth/AuthContext";
+import Wizard from "../../components/Wizard";
+import heroArtwork from "../../assets/storybook-hero.jpg";
+import horizontalLogo from "../../assets/horizont-logo.png";
+import { PixelBackground } from "../../components/PixelBackground/PixelBackground";
+import Link from "next/link";
+import { useHomePage } from "./hooks";
+import "./HomePage.css";
 
 function HomePage() {
-  const [booksPortalTarget, setBooksPortalTarget] = useState(null);
-  const { user, logout } = useAuth();
-  const [logoutError, setLogoutError] = useState("");
-
-  const handleLogout = async () => {
-    setLogoutError("");
-    try {
-      await logout();
-    } catch (error) {
-      setLogoutError(error.message);
-    }
-  };
+  const { booksPortalTarget, setBooksPortalTarget, user, logoutError, handleLogout } = useHomePage();
 
   return (
     <div className="home-page">
@@ -39,6 +29,7 @@ function HomePage() {
           {user?.phone && (
             <span className="header-account__phone">{user.phone}</span>
           )}
+          <Link className="header-cta" href="/app/settings">Настройки</Link>
           <button type="button" className="header-cta" onClick={handleLogout}>
             Выйти
           </button>

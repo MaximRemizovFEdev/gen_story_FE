@@ -17,6 +17,16 @@ describe('LoginPage', () => {
     expect(navigate).toHaveBeenCalledOnce();
   });
 
+  it('starts ordinary VK login separately from method linking', () => {
+    const navigateToVk = vi.fn();
+    const navigateToYandex = vi.fn();
+    render(<LoginPage showDevLogin={false} navigateToVk={navigateToVk} navigateToYandex={navigateToYandex} />);
+    fireEvent.click(screen.getByRole('button', { name: /войти с vk id/i }));
+    expect(navigateToVk).toHaveBeenCalledOnce();
+    expect(navigateToYandex).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /войти с яндекс id/i })).toBeInTheDocument();
+  });
+
   it('omits dev login when the build gate is disabled', () => {
     render(<LoginPage showDevLogin={false} />);
     expect(screen.queryByRole('button', { name: /тестовый/i })).not.toBeInTheDocument();
