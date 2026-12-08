@@ -12,6 +12,7 @@ const isDevLoginVisible =
 export default function LoginPage({
   showDevLogin = isDevLoginVisible,
   navigateToYandex = () => window.location.assign("/api/auth/yandex"),
+  navigateToVk = () => window.location.assign("/api/auth/vk"),
 }) {
   const { devLogin } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
@@ -39,6 +40,11 @@ export default function LoginPage({
     navigateToYandex();
   };
 
+  const handleVkLogin = () => {
+    startAuthAnalytics();
+    navigateToVk();
+  };
+
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="login-title">
@@ -59,6 +65,13 @@ export default function LoginPage({
           onClick={handleYandexLogin}
         >
           Войти с Яндекс ID
+        </button>
+        <button
+          type="button"
+          className="button button--secondary auth-card__action"
+          onClick={handleVkLogin}
+        >
+          Войти с VK ID
         </button>
         {showDevLogin && (
           <button

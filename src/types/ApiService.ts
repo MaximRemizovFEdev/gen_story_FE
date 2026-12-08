@@ -18,6 +18,45 @@ export interface DevLoginResponse {
   authenticated: true;
   phone: string;
 }
+export type AuthMethodProvider = "yandex" | "vk";
+export type AuthMethodUnlinkBlockedReason = "NOT_LINKED" | "LAST_AUTH_METHOD" | null;
+export interface AuthMethod {
+  provider: AuthMethodProvider;
+  linked: boolean;
+  available: boolean;
+  canLink: boolean;
+  canUnlink: boolean;
+  unlinkBlockedReason: AuthMethodUnlinkBlockedReason;
+}
+export interface AuthMethodsResponse {
+  methods: AuthMethod[];
+}
+export interface AuthMethodLinkResponse {
+  authorizationUrl: string;
+}
+export type AuthMethodLinkResult =
+  | "linked"
+  | "already_linked"
+  | "IDENTITY_IN_USE"
+  | "PROVIDER_ALREADY_LINKED"
+  | "SESSION_CHANGED"
+  | "AUTH_CANCELLED"
+  | "INVALID_OAUTH_ATTEMPT"
+  | "PROVIDER_AUTH_FAILED"
+  | "AUTH_TEMPORARILY_UNAVAILABLE";
+export interface AuthMethodUnlinkResponse {
+  unlinked: true;
+  signedOut: boolean;
+}
+export type AuthMethodsErrorCode =
+  | "AUTHENTICATION_REQUIRED"
+  | "CSRF_FAILED"
+  | "UNKNOWN_PROVIDER"
+  | "METHOD_NOT_LINKED"
+  | "LAST_AUTH_METHOD"
+  | "PROVIDER_UNAVAILABLE"
+  | "METHODS_NOT_CONFIGURED"
+  | "AUTH_TEMPORARILY_UNAVAILABLE";
 export interface GenerationDraftCreation {
   draftId: string;
   expiresAt: string;
